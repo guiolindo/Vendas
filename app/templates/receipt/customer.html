@@ -1,0 +1,50 @@
+{% extends "receipt/_layout.html" %}
+{% set back_url = url_for('customers.detail', customer_id=customer.id) %}
+{% set doc_date = now.date() %}{% set doc_time = now %}
+{% block title %}Comprovante de {{ customer.name }}{% endblock %}
+{% block kicker %}Comprovante de compras{% endblock %}
+{% block docnum %}{{ sales|length }} {{ 'venda' if sales|length == 1 else 'vendas' }}{% endblock %}
+{% block body %}
+<section class="r-meta" aria-label="Cliente">
+  <div><span class="r-label">Cliente</span>
+    <strong>{{ customer.name }}</strong>
+    {% if customer.phone or customer.document %}<span class="r-muted">{{ [customer.phone, customer.document]|select|join(' · ') }}</span>{% endif %}</div>
+  {% if remaining > 0 and dues %}<div><span class="r-label">{{ 'Vencimento' if dues|length == 1 else 'Primeiro vencimento' }}</span>
+    <strong>{{ dues[0]|data }}</strong><span class="r-muted">{{ dues[0]|due_hint }}</span></div>{% endif %}
+  {% set st = 'pago' if remaining == 0 else ('vencido' if dues and dues[0] < today else ('pendente' if paid == 0 else 'parcial')) %}
+  <div class="r-stamp {{ st }}" aria-label="Situação: {{ st|status_label }}">{{ st|status_label }}</div>
+</section>
+
+{% for sale in sales %}
+<section class="r-sale" aria-label="Venda {{ sale.id|numero }}">
+  <h2 class="r-sale-head"><span>Venda Nº {{ sale.id|numero }}</span>
+    <span class="r-muted">{{ sale.sale_date|data }}{% if cfg.show_seller and sale.seller %} · {{ sale.seller.name }}{% endif %}{% if sale.remaining_cents > 0 and sale.due_date %} · vence {{ sale.due_date|data }}{% endif %}</span></h2>
+  <table class="r-items">
+    <thead><tr><th>Produto</th><th class="num">Qtd.</th><th class="num">Preço</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for i in sale.items %}
+      <tr><td class="item"><span class="item-name">{{ i.label }}</span></td>
+          <td class="num">{{ i.quantity }}{% if i.unit and i.unit != 'un' %} {{ i.unit }}{% endif %}</td>
+          <td class="num">{{ i.unit_price_cents|brl }}</td><td class="num strong">{{ i.total_cents|brl }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="r-sale-sum">{% if sale.discount_cents %}Desconto − {{ sale.discount_cents|brl }} · {% endif %}Total <strong>{{ sale.total_cents|brl }}</strong>
+    · Pago {{ sale.paid_cents|brl }}{% if sale.remaining_cents > 0 %} · <strong>Falta {{ sale.remaining_cents|brl }}</strong>{% else %} · quitada{% endif %}</p>
+</section>
+{% endfor %}
+
+<section class="r-totals" aria-label="Resumo">
+  <div class="row total"><span>Total das compras</span><span class="num">{{ total|brl }}</span></div>
+  <div class="row"><span>Já pago</span><span class="num">{{ paid|brl }}</span></div>
+  {% if remaining > 0 %}<div class="row due"><span>Falta pagar</span><span class="num">{{ remaining|brl }}</span></div>{% endif %}
+</section>
+
+{% if cfg.pix_key and remaining > 0 %}{% set pix_amount = remaining %}{% include "receipt/_pix.html" %}{% endif %}
+
+{% if remaining > 0 %}
+{% set owing = sales|selectattr('remaining_cents')|list %}
+<section class="r-sign" aria-label="Reconhecimento da dívida">
+  <p>Reconheço dever <strong>{{ remaining|brl }}</strong>, referente {{ 'à venda' if owing|length == 1 else 'às vendas' }}
+    {% for s in owing %}Nº {{ s.id|numero }}{% if not loop.last %}{{ ' e ' if loop.revindex == 2 else ', ' }}{% endif %}{% endfor %}{% if dues|length == 1 %}, a pagar até <strong>{{ dues[0]|data }}</strong>{% elif dues|length > 1 %}, nos vencimentos indicados acima{% endif %}.</p>
+  <div class="line"><span>{{ customer.name }}</span></div>
+</section>
+{% endif %}
+{% endblock %}

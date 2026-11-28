@@ -1,12 +1,14 @@
-"""Comprovantes para imprimir: venda (A4 ou bobina de 80 mm) e recibo de pagamento.
+"""Comprovantes para imprimir: venda (A4 ou bobina de 80 mm), recibo de pagamento e várias vendas de um cliente juntas.
 Nunca mostram custo nem margem. Páginas independentes (sem menu), pensadas para o papel."""
 from __future__ import annotations
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from sqlalchemy import select
 
 from .. import clock
 from ..domain.extenso import reais
-from ..models import Payment, Sale
+from ..domain.text import MAX_ID
+from ..models import Customer, Payment, Sale
 from ..services import settings as settings_svc
 from .helpers import audit_event, db
 
@@ -62,3 +64,50 @@ def payment(payment_id: int):
     audit_event("recibo_pagamento", f"#{payment_id}")
     return render_template("receipt/payment.html", p=p, sale=sale, cfg=cfg, fmt=_format(), now=clock.now(), page_h=140 + (26 if cfg["pix_key"] and max(sale.total_cents - paid_until_here, 0) > 0 and not sale.cancelled else 0),
                            balance_after=max(sale.total_cents - paid_until_here, 0), words=reais(p.amount_cents))
+
+
+MAX_JOINED = 60   # vendas num comprovante só; mais que isso não cabe num papel que alguém leia
+
+
+def _sale_ids() -> set[int]:
+    """`?venda=12&venda=15` (caixas marcadas) ou `?vendas=12,15` (link)."""
+    raw = request.args.getlist("venda") + request.args.get("vendas", "").split(",")
+    return {int(x) for x in (r.strip() for r in raw) if x.isdigit() and 0 < int(x) <= MAX_ID}
+
+
+@bp.get("/clientes/<int:customer_id>/comprovante")
+def customer(customer_id: int):
+    """Um comprovante só para várias vendas do mesmo cliente (ex.: comprou fiado ontem e de novo hoje).
+    Sem escolha, junta todas as vendas em aberto do cliente. Vendas canceladas nunca entram."""
+    c = db().get(Customer, customer_id)
+    if c is None:
+        flash("Cliente não encontrado.", "error")
+        return redirect(url_for("customers.index"))
+    ids = _sale_ids()
+    if request.args.get("escolha") and not ids:     # veio das caixas de marcar, mas nenhuma marcada
+        flash("Marque pelo menos uma venda para o comprovante.", "error")
+        return redirect(url_for("customers.detail", customer_id=customer_id))
+    q = (select(Sale).where(Sale.customer_id == customer_id, Sale.cancelled_at.is_(None))
+         .order_by(Sale.sale_date, Sale.id))
+    if ids:
+        q = q.where(Sale.id.in_(ids))
+    sales = list(db().scalars(q))
+    if not ids:
+        sales = [s for s in sales if s.remaining_cents > 0]
+    if not sales:
+        flash("Não há venda em aberto deste cliente para juntar no comprovante.", "error")
+        return redirect(url_for("customers.detail", customer_id=customer_id))
+    if len(sales) > MAX_JOINED:
+        flash(f"Dá para juntar até {MAX_JOINED} vendas num comprovante. Marque menos vendas.", "error")
+        return redirect(url_for("customers.detail", customer_id=customer_id))
+    cfg = settings_svc.load(db())
+    total = sum(s.total_cents for s in sales)
+    paid = sum(s.paid_cents for s in sales)
+    remaining = sum(s.remaining_cents for s in sales)
+    dues = sorted({s.due_date for s in sales if s.remaining_cents > 0 and s.due_date})
+    audit_event("comprovante_cliente", f"cliente #{customer_id} vendas={','.join(str(s.id) for s in sales)}")
+    page_h = (150 + sum(30 + 19 * len(s.items) for s in sales) + 30
+              + (45 if remaining > 0 else 0) + (26 if cfg["pix_key"] and remaining > 0 else 0) + 10)
+    return render_template("receipt/customer.html", customer=c, sales=sales, cfg=cfg, fmt=_format(), now=clock.now(),
+                           total=total, paid=paid, remaining=remaining, dues=dues, page_h=page_h)
+

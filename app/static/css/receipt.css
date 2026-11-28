@@ -164,3 +164,11 @@ a { color: inherit; }
 .r-pix-key { display: block; font: 700 13pt/1.25 var(--mono, ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace); letter-spacing: .02em; word-break: break-all; }
 .r-pix-meta { display: block; margin-top: 1mm; font-size: 9pt; color: var(--muted); }
 .termico .r-pix { margin-top: 4mm; padding: 2.5mm 3mm; } .termico .r-pix-key { font-size: 10.5pt; } .termico .r-pix-meta { font-size: 8pt; }
+
+/* comprovante que junta várias vendas do mesmo cliente */
+.r-sale { margin-top: 6mm; break-inside: avoid; }
+.r-sale-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 1mm 4mm; margin: 0 0 2mm; font-size: 10.5pt; font-weight: 700; }
+.r-sale-head .r-muted { font-weight: 400; }
+.r-sale-sum { margin: 2mm 0 0; text-align: right; font-size: 9pt; color: var(--neutral); }
+.r-sale-sum strong { color: var(--ink); }
+.termico .r-sale { margin-top: 4mm; } .termico .r-sale-head { font-size: 9pt; } .termico .r-sale-sum { font-size: 8pt; }

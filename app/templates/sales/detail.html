@@ -8,6 +8,7 @@
     {% if sale.customer %}<a href="{{ url_for('customers.detail', customer_id=sale.customer_id) }}">{{ sale.customer.name }}</a>{% else %}Consumidor (sem cadastro){% endif %}</p></div>
   <div class="actions no-print">
     <a class="btn primary" href="{{ url_for('receipts.sale', sale_id=sale.id) }}" target="_blank" rel="noopener">{{ icon('print') }} Comprovante</a>
+    {% if others %}<a class="btn" href="{{ url_for('receipts.customer', customer_id=sale.customer_id, vendas=join_ids) }}" target="_blank" rel="noopener">{{ icon('print') }} Comprovante junto com {{ 'a outra venda' if others|length == 1 else 'as outras ' ~ others|length ~ ' vendas' }} em aberto</a>{% endif %}
     {% if not sale.cancelled %}<a class="btn" href="{{ url_for('sales.edit', sale_id=sale.id) }}">{{ icon('edit') }} Corrigir quem vendeu, cliente ou vencimento</a>{% endif %}
   </div></div>
 

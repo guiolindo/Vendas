@@ -18,14 +18,20 @@
   <div class="stack">
     {% if open_sales %}
     <section class="panel" id="em-aberto">
-      <header><h2>Vendas em aberto</h2><span class="small muted">Da mais antiga para a mais nova</span></header>
+      <header><h2>Vendas em aberto</h2>
+        {% if open_sales|length > 1 %}<form id="juntar" method="get" action="{{ url_for('receipts.customer', customer_id=customer.id) }}" target="_blank" class="inline-form"><input type="hidden" name="escolha" value="1">
+          <button class="btn small" type="submit">{{ icon('print') }} Comprovante das vendas marcadas</button></form>
+        {% else %}<span class="small muted">Da mais antiga para a mais nova</span>{% endif %}</header>
+      {% if open_sales|length > 1 %}<p class="small muted" style="margin:0;padding:.5rem 1rem 0">Marque as vendas que vão juntas no mesmo comprovante. Ele mostra cada venda e o total que falta pagar.</p>{% endif %}
       <div class="table-wrap"><table class="cards">
-        <thead><tr><th>Venda</th><th>Vencimento</th><th class="right">Pago</th><th class="right">Falta pagar</th><th>Situação</th></tr></thead>
+        <thead><tr><th>Venda</th><th>Vencimento</th><th class="right">Pago</th><th class="right">Falta pagar</th><th>Situação</th>{% if open_sales|length > 1 %}<th class="pick">Juntar</th>{% endif %}</tr></thead>
         <tbody>{% for sale in open_sales %}<tr class="row-link" data-href="{{ url_for('sales.detail', sale_id=sale.id) }}">
           <td><a href="{{ url_for('sales.detail', sale_id=sale.id) }}">#{{ sale.id }}</a><span class="sub">{{ sale.sale_date|data }}</span></td>
           <td>{{ due(sale) }}</td>
           <td class="right money">{{ sale.paid_cents|brl }} <span class="sub">de {{ sale.total_cents|brl }}</span>{{ progress(sale.paid_cents, sale.total_cents) }}</td>
-          <td class="right">{{ owed(sale) }}</td><td>{{ badge(sale.status) }}</td></tr>{% endfor %}</tbody></table></div>
+          <td class="right">{{ owed(sale) }}</td><td>{{ badge(sale.status) }}</td>
+          {% if open_sales|length > 1 %}<td class="pick" data-label="Juntar no comprovante"><input type="checkbox" name="venda" value="{{ sale.id }}" form="juntar" checked
+              aria-label="Juntar a venda #{{ sale.id }} no comprovante"></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
     </section>
     {% endif %}
     <section class="panel">

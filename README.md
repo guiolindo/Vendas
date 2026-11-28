@@ -74,6 +74,15 @@ No cadastro do produto, marque os tamanhos que ele tem: **P, M, G, GG** (ou nenh
 - **Sem controle de estoque:** o tamanho continua sendo pedido na venda (para o comprovante), mas nada baixa.
 - **Relatórios:** "Vendas por produto" separa por tamanho; "Estoque" ganha a coluna "Por tamanho". O aviso de estoque baixo e o estoque mínimo valem para o total do produto.
 
+## Um comprovante para várias vendas do mesmo cliente
+
+Quando o cliente comprou fiado e voltou para comprar mais, dá para mandar **um comprovante só**:
+
+- **Na página do cliente**, em "Vendas em aberto", marque as vendas que vão juntas e toque em **Comprovante das vendas marcadas** (todas vêm marcadas).
+- **Na página da venda**, se o cliente tem outras vendas em aberto, aparece **Comprovante junto com as outras vendas em aberto**.
+
+O comprovante mostra cada venda com os seus produtos, quanto foi pago e quanto falta, e no fim o total das compras, o que já foi pago e **quanto falta pagar ao todo**, com o Pix (se configurado) e a linha de assinatura com o valor total. Funciona em A4 e na bobina de 80 mm. Vendas canceladas e de outros clientes nunca entram.
+
 ## Pix no comprovante
 
 Em **Configurações**, preencha a **chave Pix** (e, se quiser, o nome de quem recebe). O comprovante da venda e o recibo de pagamento passam a mostrar um quadro "Pagar por Pix" com a chave e o valor que ainda falta, em A4 e em bobina de 80 mm. Venda quitada ou cancelada não mostra o quadro. O sistema só exibe a chave: não gera QR Code nem confere se a chave existe.

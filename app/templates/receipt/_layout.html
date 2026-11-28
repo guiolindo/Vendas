@@ -14,8 +14,8 @@
   <nav class="r-toolbar no-print" aria-label="Opções do comprovante">
     <a class="r-back" href="{{ back_url }}">‹ Voltar</a>
     <div class="r-formats" role="group" aria-label="Formato do papel">
-      <a href="?formato=a4" {% if fmt == 'a4' %}aria-current="true"{% endif %}>Folha A4</a>
-      <a href="?formato=termico" {% if fmt == 'termico' %}aria-current="true"{% endif %}>Bobina 80 mm</a>
+      <a href="{{ qs(formato='a4') }}" {% if fmt == 'a4' %}aria-current="true"{% endif %}>Folha A4</a>
+      <a href="{{ qs(formato='termico') }}" {% if fmt == 'termico' %}aria-current="true"{% endif %}>Bobina 80 mm</a>
     </div>
     <button type="button" class="r-print" data-print>Imprimir ou salvar em PDF</button>
   </nav>
@@ -32,7 +32,7 @@
       </div>
       <div class="r-doc">
         <span class="r-kicker">{% block kicker %}{% endblock %}</span>
-        <strong class="r-number">Nº {{ number|numero }}</strong>
+        <strong class="r-number">{% block docnum %}Nº {{ number|numero }}{% endblock %}</strong>
         <span class="r-date">{{ doc_date|data_extenso }}{% if doc_time %} · {{ doc_time.strftime('%H:%M') }}{% endif %}</span>
       </div>
     </header>

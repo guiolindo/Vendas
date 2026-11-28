@@ -99,8 +99,15 @@ def detail(sale_id: int):
         return redirect(url_for("sales.index"))
     from ..services import margin as margin_svc
     nets = margin_svc.item_nets(sale)
+    others = []   # outras vendas em aberto do mesmo cliente: dá para juntar tudo num comprovante só
+    if sale.customer_id and not sale.cancelled:
+        others = [s for s in db().scalars(select(Sale).where(Sale.customer_id == sale.customer_id, Sale.id != sale.id,
+                                                              Sale.cancelled_at.is_(None)))
+                  if s.remaining_cents > 0]
     return render_template("sales/detail.html", sale=sale, margin=margin_svc.sale_margin(sale),
-                           item_margins={i.id: margin_svc.item_margin(i, nets[i.id]) for i in sale.items})
+                           item_margins={i.id: margin_svc.item_margin(i, nets[i.id]) for i in sale.items},
+                           join_ids=",".join(str(i) for i in sorted([sale.id] + [s.id for s in others])) if others else "",
+                           others=others)
 
 
 @bp.route("/vendas/<int:sale_id>/editar", methods=["GET", "POST"])

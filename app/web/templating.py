@@ -71,10 +71,10 @@ def init_app(app) -> None:
 
 def qs(**changes) -> str:
     """Monta a query string atual com alterações (usado em ordenação, abas e paginação)."""
-    args = {k: v for k, v in request.args.items()}
+    args = request.args.copy()          # MultiDict: parâmetros repetidos (venda=1&venda=2) são mantidos
     for key, value in changes.items():
-        if value in (None, ""):
-            args.pop(key, None)
-        else:
+        args.pop(key, None)
+        if value not in (None, ""):
             args[key] = value
-    return "?" + urlencode(args) if args else "?"
+    pairs = list(args.items(multi=True))
+    return "?" + urlencode(pairs) if pairs else "?"
